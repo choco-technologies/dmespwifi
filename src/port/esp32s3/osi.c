@@ -491,6 +491,10 @@ typedef struct ets_timer
 
 static ets_timer_t *g_timers;
 static dmosi_semaphore_t g_timer_wake;
+/* g_timer_wake is binary and armed timers wake the thread far more often than it runs: it is given only when it is not given yet (under
+   the disabled interrupts, like the list), else every post onto a given one fails and dmosi logs it - a line of the log for nearly every
+   timer the libraries arm, enough to take a good part of the CPU. */
+static bool g_timer_wake_given;
 static dmosi_thread_t g_timer_thread;
 
 static inline uint32_t timer_now(void)
@@ -559,6 +563,9 @@ static void timer_main(void *arg)
         }
         cpu_irq_restore(ps);
         dmosi_semaphore_wait(g_timer_wake, 1, wait);
+        ps = cpu_irq_disable();
+        g_timer_wake_given = false;             /* (the list is looked at again from here on: a timer armed now wakes it again) */
+        cpu_irq_restore(ps);
     }
 }
 
@@ -595,8 +602,10 @@ static void osi_timer_arm_ms(void *ptimer, uint32_t ms, bool repeat)
     timer->expire = timer_now() + ms;
     timer->period = repeat ? ms : 0;
     bool first = timer_link(timer);
+    bool wake = first && !g_timer_wake_given;
+    g_timer_wake_given = g_timer_wake_given || wake;
     cpu_irq_restore(ps);
-    if (first && g_timer_wake != NULL)
+    if (wake && g_timer_wake != NULL)
         dmosi_semaphore_post(g_timer_wake, 1);
 }
 
