@@ -82,7 +82,7 @@ where the `wifi` tool looks by default. The interface is the same, or the next f
 has that name.
 
 The configurations of the boards: [Waveshare ESP32-S3-LCD-2.8](configs/board/esp32s3-lcd28/wifi.ini),
-[LILYGO T-Deck Pro](configs/board/t-deck-pro/wifi.ini).
+[LILYGO T-Deck Pro](configs/board/t-deck-pro/wifi.ini), [Elecrow DIS08070H 7.0"](configs/board/elecrow-dis08070h/wifi.ini).
 
 ## Use
 
